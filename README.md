@@ -45,6 +45,12 @@ func main() {
 
 Typed fields include `String`, `Int`, `Int64`, `Uint64`, `Float64`, `Bool`, `Duration`, `Time`, `Err`, `Sensitive`, `Caller`, and `Any`.
 
+## Safety and diagnostics
+
+- **Sensitive:** `glow.Sensitive("apiKey", secret)` is redacted as `[REDACTED]` by default in development and JSON output. Reveal values only with the conspicuous `WithUnsafeShowSensitive()` option (and `AllowUnsafeSensitiveValues()` on standalone handlers).
+- **Caller:** pass `glow.Caller()` to capture `file:line`. Use `WithProjectRoot` to trim absolute prefixes.
+- **Errors:** `glow.Err(err)` renders a structured detail (message, reason, unwrap chain). Optional stacks via `WithErrorStacks` when the error exposes `StackTrace() []uintptr`. Register custom renderers with `RegisterErrorRenderer` so third-party packages stay out of core.
+
 ## Behavioral contracts
 
 These are part of the public API:

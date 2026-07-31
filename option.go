@@ -9,16 +9,20 @@ import (
 type Option func(*loggerConfig)
 
 type loggerConfig struct {
-	level     Level
-	service   string
-	writer    io.Writer
-	color     *bool
-	timestamp bool
-	pid       bool
-	exitFunc  func(int)
-	handlers  []Handler
-	filter    FilterFunc
-	samplers  map[Level]float64
+	level               Level
+	service             string
+	writer              io.Writer
+	color               *bool
+	timestamp           bool
+	pid                 bool
+	theme               Theme
+	exitFunc            func(int)
+	handlers            []Handler
+	filter              FilterFunc
+	samplers            map[Level]float64
+	unsafeShowSensitive bool
+	projectRoot         string
+	errorStacks         bool
 }
 
 // FilterFunc decides whether an entry should be emitted.
@@ -48,9 +52,9 @@ func WithService(name string) Option {
 	}
 }
 
-// WithWriter sets the default destination for built-in handlers.
-// When no explicit handlers are configured, Glow writes development-formatted
-// output to this writer (default: os.Stdout).
+// WithWriter sets the default destination for the built-in development handler.
+// When no explicit handlers are configured, Glow writes theme-formatted
+// development output to this writer (default: os.Stdout).
 func WithWriter(writer io.Writer) Option {
 	return func(config *loggerConfig) {
 		if writer != nil {
@@ -80,6 +84,14 @@ func WithTimestamp() Option {
 func WithPID() Option {
 	return func(config *loggerConfig) {
 		config.pid = true
+	}
+}
+
+// WithTheme selects the development presentation theme.
+// Themes affect only development formatting; JSON and custom handlers ignore them.
+func WithTheme(theme Theme) Option {
+	return func(config *loggerConfig) {
+		config.theme = theme
 	}
 }
 
@@ -124,12 +136,40 @@ func WithSampling(level Level, rate float64) Option {
 	}
 }
 
+// WithUnsafeShowSensitive disables redaction of [Sensitive] fields for this
+// logger. The name is intentionally conspicuous: secrets will appear in every
+// handler that honors the entry as built. Prefer leaving redaction enabled.
+func WithUnsafeShowSensitive() Option {
+	return func(config *loggerConfig) {
+		config.unsafeShowSensitive = true
+	}
+}
+
+// WithProjectRoot sets the directory prefix stripped from [Caller] paths.
+// When empty, caller paths are emitted as cleaned absolute (slash-normalized)
+// paths. Trailing separators are optional.
+func WithProjectRoot(path string) Option {
+	return func(config *loggerConfig) {
+		config.projectRoot = path
+	}
+}
+
+// WithErrorStacks enables stack traces on error fields when the error
+// implements StackTrace() []uintptr (as used by popular error packages).
+// Stacks are omitted when the error does not expose program counters.
+func WithErrorStacks() Option {
+	return func(config *loggerConfig) {
+		config.errorStacks = true
+	}
+}
+
 func defaultConfig() loggerConfig {
 	return loggerConfig{
 		level:     InfoLevel,
 		writer:    os.Stdout,
 		timestamp: true,
 		pid:       true,
+		theme:     ThemeDefault,
 		exitFunc:  os.Exit,
 	}
 }

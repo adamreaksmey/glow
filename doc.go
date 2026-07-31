@@ -64,6 +64,29 @@
 // Immutability: Derived loggers inherit fields and configuration by copy.
 // Changes to a child logger never affect its parent or siblings.
 //
+// # Handlers and themes
+//
+// By default, [New] writes development-formatted output using [ThemeDefault].
+// Use [WithTheme] to switch presentation (Minimal, Compact, Classic) without
+// changing call sites. [NewJSONHandler] produces deterministic structured
+// output; register it with [WithHandler]. Color is enabled automatically for
+// terminals unless [WithColor] or NO_COLOR overrides it.
+//
+// # Safety and diagnostics
+//
+// [Sensitive] fields are redacted as [RedactedValue] in every built-in handler
+// and in [Field.FormatValue]. Opting out requires an intentionally conspicuous
+// API: [WithUnsafeShowSensitive] on the logger and/or AllowUnsafeSensitiveValues
+// on a handler.
+//
+// [Caller] captures the call-site file and line when present on a log call (or
+// inherited via [Logger.With]). Paths are trimmed with [WithProjectRoot] when set.
+//
+// [Err] fields render as structured [ErrorDetail] values (message, reason,
+// unwrap chain, optional location/stack). Enable stacks with [WithErrorStacks]
+// when errors expose StackTrace() []uintptr. Register third-party formatting
+// through [RegisterErrorRenderer] without importing those packages into Glow.
+//
 // # Stability
 //
 // Glow follows semantic versioning. Within a v1 major version, the minimal API

@@ -1,7 +1,6 @@
 package glow
 
 import (
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -144,6 +143,8 @@ func (logger *Logger) log(level Level, msg string, fields []Field) {
 
 func (logger *Logger) buildEntry(level Level, msg string, fields []Field) Entry {
 	merged := MergeFields(logger.fields, fields)
+	caller, merged := resolveCaller(merged, logger.config.projectRoot, callerSkipFromCapture)
+	merged = redactFields(merged, logger.config.unsafeShowSensitive)
 	message := resolveMessage(msg, merged)
 	return Entry{
 		Time:    time.Now(),
@@ -152,6 +153,7 @@ func (logger *Logger) buildEntry(level Level, msg string, fields []Field) Entry 
 		Service: logger.config.service,
 		Context: logger.context,
 		PID:     os.Getpid(),
+		Caller:  caller,
 		Fields:  merged,
 	}
 }
@@ -161,7 +163,7 @@ func (logger *Logger) dispatch(entry Entry) {
 	defer logger.mu.Unlock()
 
 	if len(logger.config.handlers) == 0 {
-		writeFoundationLine(logger.config.writer, entry)
+		_ = writeDevelopmentTo(logger.config, entry)
 		return
 	}
 	for _, handler := range logger.config.handlers {
@@ -230,14 +232,4 @@ func copySamplers(samplers map[Level]float64) map[Level]float64 {
 		copied[level] = rate
 	}
 	return copied
-}
-
-// writeFoundationLine is a temporary plaintext sink used until development
-// and JSON handlers land. It preserves the public write path for contract tests.
-func writeFoundationLine(writer io.Writer, entry Entry) {
-	if writer == nil {
-		return
-	}
-	line := entry.Level.String() + " " + entry.Message + "\n"
-	_, _ = writer.Write([]byte(line))
 }

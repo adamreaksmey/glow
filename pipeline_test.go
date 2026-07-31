@@ -134,10 +134,15 @@ func TestWithWriterConfiguration(t *testing.T) {
 	t.Parallel()
 
 	var buffer bytes.Buffer
-	logger := New(WithWriter(&buffer), WithService("api"))
+	logger := New(
+		WithWriter(&buffer),
+		WithService("api"),
+		WithTheme(ThemeClassic),
+		WithColor(false),
+	)
 	logger.Warn("Redis disconnected")
 	got := buffer.String()
-	if got != "warn Redis disconnected\n" {
+	if got != "WARN Redis disconnected\n" {
 		t.Fatalf("writer output: got %q", got)
 	}
 }
@@ -297,7 +302,13 @@ func TestConcurrentSharedWriterRace(t *testing.T) {
 	t.Parallel()
 
 	var buffer bytes.Buffer
-	logger := New(WithWriter(&buffer), WithLevel(DebugLevel))
+	logger := New(
+		WithWriter(&buffer),
+		WithLevel(DebugLevel),
+		WithTheme(ThemeCompact),
+		WithColor(false),
+		WithService("api"),
+	)
 
 	const goroutines = 32
 	const perGoroutine = 32
@@ -314,10 +325,11 @@ func TestConcurrentSharedWriterRace(t *testing.T) {
 	}
 	waitGroup.Wait()
 
-	wantLines := goroutines * perGoroutine
-	gotLines := bytes.Count(buffer.Bytes(), []byte{'\n'})
-	if gotLines != wantLines {
-		t.Fatalf("lines: got %d want %d", gotLines, wantLines)
+	wantEntries := goroutines * perGoroutine
+	// Compact header is one line; each inherited field adds a second line.
+	gotEntries := bytes.Count(buffer.Bytes(), []byte("line\n"))
+	if gotEntries != wantEntries {
+		t.Fatalf("entries: got %d want %d", gotEntries, wantEntries)
 	}
 }
 

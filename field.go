@@ -138,10 +138,15 @@ func (field Field) ErrorValue() error {
 }
 
 // FormatValue renders a debug representation of the field value.
+// [FieldKindSensitive] values are always shown as [RedactedValue] here so
+// accidental debug printing cannot leak secrets; use the field's String
+// only after an explicit unsafe override.
 func (field Field) FormatValue() string {
 	switch field.Kind {
-	case FieldKindString, FieldKindSensitive:
+	case FieldKindString:
 		return field.String
+	case FieldKindSensitive:
+		return RedactedValue
 	case FieldKindInt, FieldKindInt64:
 		return fmt.Sprintf("%d", field.Integer)
 	case FieldKindUint64:

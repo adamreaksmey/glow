@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"io"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -173,10 +172,15 @@ func TestFoundationWritePath(t *testing.T) {
 	t.Parallel()
 
 	var buffer bytes.Buffer
-	logger := New(WithWriter(&buffer), WithService("api"))
+	logger := New(
+		WithWriter(&buffer),
+		WithService("api"),
+		WithTheme(ThemeClassic),
+		WithColor(false),
+	)
 	logger.Info("Server started")
-	if !strings.Contains(buffer.String(), "info Server started") {
-		t.Fatalf("unexpected foundation output %q", buffer.String())
+	if buffer.String() != "INFO Server started\n" {
+		t.Fatalf("unexpected development output %q", buffer.String())
 	}
 }
 

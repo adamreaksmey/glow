@@ -32,6 +32,34 @@ func BenchmarkTypedFields(benchmark *testing.B) {
 	}
 }
 
+func BenchmarkDevelopmentOutput(benchmark *testing.B) {
+	logger := New(
+		WithLevel(DebugLevel),
+		WithWriter(io.Discard),
+		WithTheme(ThemeDefault),
+		WithColor(false),
+		WithService("api"),
+	)
+	benchmark.ReportAllocs()
+	benchmark.ResetTimer()
+	for index := 0; index < benchmark.N; index++ {
+		logger.Info("hello", Int("id", 42))
+	}
+}
+
+func BenchmarkJSONOutput(benchmark *testing.B) {
+	logger := New(
+		WithLevel(DebugLevel),
+		WithHandler(NewJSONHandler(io.Discard)),
+		WithService("api"),
+	)
+	benchmark.ReportAllocs()
+	benchmark.ResetTimer()
+	for index := 0; index < benchmark.N; index++ {
+		logger.Info("hello", Int("id", 42), String("role", "admin"))
+	}
+}
+
 func BenchmarkWithContext(benchmark *testing.B) {
 	logger := New(WithLevel(DebugLevel), WithWriter(io.Discard)).
 		Context("AuthService").
@@ -40,5 +68,14 @@ func BenchmarkWithContext(benchmark *testing.B) {
 	benchmark.ResetTimer()
 	for index := 0; index < benchmark.N; index++ {
 		logger.Info("ok")
+	}
+}
+
+func BenchmarkCallerCapture(benchmark *testing.B) {
+	logger := New(WithLevel(DebugLevel), WithWriter(io.Discard))
+	benchmark.ReportAllocs()
+	benchmark.ResetTimer()
+	for index := 0; index < benchmark.N; index++ {
+		logger.Info("ok", Caller())
 	}
 }

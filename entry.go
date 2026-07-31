@@ -40,6 +40,7 @@ type Entry struct {
 	Service string
 	Context string
 	PID     int
+	Caller  string
 	Fields  []Field
 }
 
