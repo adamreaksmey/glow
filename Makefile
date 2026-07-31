@@ -1,16 +1,34 @@
-.PHONY: test race vet fmt bench tidy check
+.PHONY: test race vet fmt bench tidy check modules
 
 GO ?= go
 GO_TEST_FLAGS ?= -count=1
 
+# Root module plus every integration submodule (each has its own go.mod).
+MODULES := . \
+	./integrations/gin \
+	./integrations/echo \
+	./integrations/fiber \
+	./integrations/chi \
+	./integrations/cobra \
+	./integrations/bubbletea
+
 test:
-	$(GO) test $(GO_TEST_FLAGS) ./...
+	@for mod in $(MODULES); do \
+		echo "test $$mod"; \
+		(cd $$mod && $(GO) test $(GO_TEST_FLAGS) ./...) || exit 1; \
+	done
 
 race:
-	$(GO) test $(GO_TEST_FLAGS) -race ./...
+	@for mod in $(MODULES); do \
+		echo "race $$mod"; \
+		(cd $$mod && $(GO) test $(GO_TEST_FLAGS) -race ./...) || exit 1; \
+	done
 
 vet:
-	$(GO) vet ./...
+	@for mod in $(MODULES); do \
+		echo "vet $$mod"; \
+		(cd $$mod && $(GO) vet ./...) || exit 1; \
+	done
 
 fmt:
 	@files="$$(gofmt -l .)"; \
@@ -22,6 +40,9 @@ bench:
 	$(GO) test -run=^$$ -bench=. -benchmem ./...
 
 tidy:
-	$(GO) mod tidy
+	@for mod in $(MODULES); do \
+		echo "tidy $$mod"; \
+		(cd $$mod && $(GO) mod tidy) || exit 1; \
+	done
 
 check: fmt vet test race

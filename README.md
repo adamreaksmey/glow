@@ -98,6 +98,37 @@ logs.AssertContext(t, "AuthService")
 `Capture` is a concurrency-safe `glow.Handler` with `Reset`, level/context filters,
 and assertion failures that dump what was captured (sensitive values stay redacted).
 
+## HTTP middleware and framework integrations
+
+Framework-neutral request logging lives in [`middleware/http`](middleware/http/):
+
+```go
+handler := glowhttp.Middleware(logger)(mux)
+// or: glowhttp.Middleware(logger, glowhttp.WithSkipPaths("/healthz"), glowhttp.WithRequestBody(true))
+```
+
+Each request logs `method`, `path`, `status`, and `latency` (4xx → warn, 5xx → error).
+Status capture is panic-safe. Optional body capture is size- and content-type-limited;
+sensitive headers are redacted by default and bodies use `Sensitive` unless you pass
+`WithRedactBodies(false)`.
+
+Isolated adapters keep framework dependencies out of the core module:
+
+| Import | Framework |
+|--------|-----------|
+| `github.com/adamreaksmey/glow/integrations/chi` | Chi |
+| `github.com/adamreaksmey/glow/integrations/gin` | Gin |
+| `github.com/adamreaksmey/glow/integrations/echo` | Echo |
+| `github.com/adamreaksmey/glow/integrations/fiber` | Fiber |
+| `github.com/adamreaksmey/glow/integrations/cobra` | Cobra |
+| `github.com/adamreaksmey/glow/integrations/bubbletea` | Bubble Tea |
+
+```go
+import glowgin "github.com/adamreaksmey/glow/integrations/gin"
+
+router.Use(glowgin.Middleware(logger))
+```
+
 ## slog compatibility
 
 Glow implements a complete `log/slog.Handler` so standard-library and third-party

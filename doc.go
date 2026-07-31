@@ -120,6 +120,15 @@
 // levels, and contexts. Keep it out of production code paths; wire it with
 // [WithHandler] (or glowtest.NewLogger) only in tests.
 //
+// # HTTP middleware and integrations
+//
+// Package github.com/adamreaksmey/glow/middleware/http provides framework-neutral
+// net/http request logging (method, path, status, latency) with panic-safe
+// status capture, optional body limits/content-type filters, and sensitive
+// header/body redaction. Framework adapters live in separate modules under
+// github.com/adamreaksmey/glow/integrations so Gin, Echo, Fiber, Chi, Cobra,
+// and Bubble Tea never become dependencies of the core module.
+//
 // # Stability
 //
 // Glow follows semantic versioning. Within a v1 major version, the minimal API

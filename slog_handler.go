@@ -21,9 +21,9 @@ const (
 // Groups are preserved as nested maps so JSON handlers emit nested objects.
 // WithAttrs and WithGroup return derived handlers; the receiver is never mutated.
 type slogHandler struct {
-	logger         *Logger
-	groupsOrAttrs  []groupOrAttrs
-	addSource      bool
+	logger        *Logger
+	groupsOrAttrs []groupOrAttrs
+	addSource     bool
 }
 
 // groupOrAttrs holds either a group name or a list of attributes from
