@@ -1,1 +1,9 @@
 .cursor
+note.md
+*.exe
+*.test
+*.out
+coverage.*
+bin/
+dist/
+.DS_Store

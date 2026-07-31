@@ -1,0 +1,75 @@
+# Glow
+
+Developer-focused structured logging for Go.
+
+> Beautiful logs by default. Structured logs when you need them.
+
+```go
+logger := glow.New()
+logger.Info("Server started")
+```
+
+Glow keeps a small, immutable API for call sites. Handlers own serialization, so switching from development output to JSON never changes how you log.
+
+## Install
+
+```bash
+go get github.com/adamreaksmey/glow
+```
+
+Requires Go 1.23 or newer.
+
+## Quick start
+
+```go
+package main
+
+import "github.com/adamreaksmey/glow"
+
+func main() {
+	logger := glow.New()
+	auth := logger.Context("AuthService")
+	auth.Info("User logged in", glow.Int("id", 42), glow.String("role", "admin"))
+}
+```
+
+## Core API
+
+| Method | Purpose |
+|--------|---------|
+| `New(opts...)` | Construct a logger |
+| `Debug` / `Info` / `Warn` / `Error` / `Fatal` / `Panic` | Emit at a level |
+| `Context(name)` | Label the component |
+| `With(fields...)` | Inherit structured fields |
+| `Clone()` | Copy without sharing field storage |
+
+Typed fields include `String`, `Int`, `Int64`, `Uint64`, `Float64`, `Bool`, `Duration`, `Time`, `Err`, `Sensitive`, `Caller`, and `Any`.
+
+## Behavioral contracts
+
+These are part of the public API:
+
+- **Errors:** pass `glow.Err(err)`; an empty message uses the error text
+- **Duplicates:** last value wins; first-seen key order is preserved
+- **Reserved keys:** `timestamp`, `level`, `message`, `service`, `context`, `pid`, `caller` are rewritten to `user.<key>`
+- **Context:** empty/whitespace clears the label; names replace, they do not nest
+- **Nil errors:** `Err(nil)` is omitted
+- **Fatal:** logs, then calls an injectable exit function (default `os.Exit(1)`)
+- **Panic:** logs, then panics with the message
+- **Concurrency:** loggers are safe for concurrent use; derived loggers never mutate parents
+
+## Development
+
+```bash
+make test
+make race
+make vet
+make fmt
+make bench
+```
+
+CI runs format checks, `go vet`, unit tests, and race tests on Go 1.23 and Go 1.25.
+
+## License
+
+MIT
