@@ -80,6 +80,24 @@ defer file.Close()
 logger := glow.New(glow.WithHandler(glow.NewJSONHandler(file)))
 ```
 
+## Testing
+
+Use the [`glowtest`](glowtest/) package to capture structured entries in unit tests
+without pulling helpers into the production hot path:
+
+```go
+logger, logs := glowtest.NewLogger()
+logger.Context("AuthService").Info("User logged in", glow.Int("userId", 42))
+
+logs.AssertContains(t, "User logged in")
+logs.AssertFieldEquals(t, "userId", 42)
+logs.AssertLevel(t, glow.InfoLevel)
+logs.AssertContext(t, "AuthService")
+```
+
+`Capture` is a concurrency-safe `glow.Handler` with `Reset`, level/context filters,
+and assertion failures that dump what was captured (sensitive values stay redacted).
+
 ## slog compatibility
 
 Glow implements a complete `log/slog.Handler` so standard-library and third-party

@@ -113,6 +113,13 @@
 // when errors expose StackTrace() []uintptr. Register third-party formatting
 // through [RegisterErrorRenderer] without importing those packages into Glow.
 //
+// # Testing
+//
+// Package github.com/adamreaksmey/glow/glowtest provides an in-memory,
+// concurrency-safe capture [Handler] and assertions for messages, fields,
+// levels, and contexts. Keep it out of production code paths; wire it with
+// [WithHandler] (or glowtest.NewLogger) only in tests.
+//
 // # Stability
 //
 // Glow follows semantic versioning. Within a v1 major version, the minimal API
