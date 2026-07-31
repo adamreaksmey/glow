@@ -15,6 +15,40 @@ logger.Info("Server started")
 
 Glow keeps a small, immutable API for call sites. Handlers own serialization, so switching from development output to JSON never changes how you log. **v1.0.0** locks the minimal API and behavioral contracts under [semantic versioning](docs/STABILITY.md).
 
+## What it looks like
+
+### Default theme — colored levels, service, PID, timestamp
+
+![Default theme with colored DEBUG, INFO, WARN, and ERROR lines](screenshots/1-default-theme-colored-levels-service-pid-timestamp.png)
+
+### Structured fields — aligned keys, mixed types
+
+![Aligned structured fields including int, string, bool, float, duration, and time](screenshots/2-structured-fields-aligned-keys-mixed-types.png)
+
+### Contexts — component labels inherit cleanly
+
+![Context labels for AuthService, Database, and QueueWorker with inherited fields](screenshots/3-contexts-component-lables-inherit-cleanly.png)
+
+### Safety — sensitive values redacted by default
+
+![Sensitive apiKey and authorization fields rendered as REDACTED](screenshots/4-safety-sensitive-values-redacted-by-default.png)
+
+### Errors — first-class rendering with unwrap chain
+
+![Error field showing wrapped message and root reason](screenshots/5-errors-first-class-rendering-with-unwrap-chain.png)
+
+### Diagnostics — caller + trace/span correlation
+
+![Caller path with traceID and spanID fields](screenshots/6-diagnostics-caller-trace-span-correlation.png)
+
+### Themes — same log call, different presentation
+
+![Default, Minimal, Compact, and Classic themes side by side](screenshots/7-themes-same-log-call-different-presentation.png)
+
+### Production JSON — same fields, machine-readable
+
+![JSON log line with typed fields and redacted secrets](screenshots/8-production-json-same-fields-machine-readable.png)
+
 ## Install
 
 ```bash
