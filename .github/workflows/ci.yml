@@ -7,12 +7,18 @@ on:
 
 jobs:
   test:
-    name: Go ${{ matrix.go }}
-    runs-on: ubuntu-latest
+    name: Go ${{ matrix.go }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         go: ["1.23.x", "1.25.x"]
+        os: [ubuntu-latest]
+        include:
+          - go: "1.23.x"
+            os: macos-latest
+          - go: "1.23.x"
+            os: windows-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -21,16 +27,56 @@ jobs:
           go-version: ${{ matrix.go }}
 
       - name: Format
+        if: runner.os == 'Linux'
         run: make fmt
 
-      - name: Vet
+      - name: Vet (Unix)
+        if: runner.os != 'Windows'
         run: make vet
 
-      - name: Test
+      - name: Vet (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          go vet ./...
+          for mod in integrations/gin integrations/echo integrations/fiber integrations/chi integrations/cobra integrations/bubbletea integrations/otel; do
+            (cd "$mod" && go vet ./...) || exit 1
+          done
+
+      - name: Test (Unix)
+        if: runner.os != 'Windows'
         run: make test
 
+      - name: Test (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          go test -count=1 ./...
+          for mod in integrations/gin integrations/echo integrations/fiber integrations/chi integrations/cobra integrations/bubbletea integrations/otel; do
+            (cd "$mod" && go test -count=1 ./...) || exit 1
+          done
+
       - name: Race
+        if: runner.os != 'Windows'
         run: make race
 
       - name: Benchmarks compile
+        if: runner.os == 'Linux'
         run: make bench
+
+      - name: Fuzz seeds
+        if: runner.os == 'Linux'
+        run: make fuzz
+
+  fuzz:
+    name: Fuzz (timed)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.x"
+
+      - name: Timed fuzz
+        run: make fuzz-long FUZZ_TIME=15s

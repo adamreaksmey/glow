@@ -1,7 +1,8 @@
-.PHONY: test race vet fmt bench tidy check modules
+.PHONY: test race vet fmt bench fuzz fuzz-long tidy check modules
 
 GO ?= go
 GO_TEST_FLAGS ?= -count=1
+FUZZ_TIME ?= 5s
 
 # Root module plus every integration submodule (each has its own go.mod).
 MODULES := . \
@@ -40,10 +41,20 @@ fmt:
 bench:
 	$(GO) test -run=^$$ -bench=. -benchmem ./...
 
+# Seed corpus only (fast CI). Use fuzz-long for timed fuzzing locally.
+fuzz:
+	$(GO) test $(GO_TEST_FLAGS) -run='^Fuzz' ./...
+
+fuzz-long:
+	$(GO) test -run=^$$ -fuzz=FuzzEncodeEntryJSON -fuzztime=$(FUZZ_TIME) .
+	$(GO) test -run=^$$ -fuzz=FuzzFormatDevelopment -fuzztime=$(FUZZ_TIME) .
+	$(GO) test -run=^$$ -fuzz=FuzzFieldFormatValue -fuzztime=$(FUZZ_TIME) .
+	$(GO) test -run=^$$ -fuzz=FuzzLoggerHandlers -fuzztime=$(FUZZ_TIME) .
+
 tidy:
 	@for mod in $(MODULES); do \
 		echo "tidy $$mod"; \
 		(cd $$mod && $(GO) mod tidy) || exit 1; \
 	done
 
-check: fmt vet test race
+check: fmt vet test race fuzz

@@ -2,6 +2,7 @@ package glow_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"os"
@@ -101,4 +102,35 @@ func ExampleTraceID() {
 	// INFO [AuthService] Processing request
 	//   traceID: abc-123-def
 	//   spanID:  xyz-789
+}
+
+func ExampleNewJSONHandler() {
+	var output bytes.Buffer
+	logger := glow.New(
+		glow.WithService("api"),
+		glow.WithHandler(glow.NewJSONHandler(&output)),
+	)
+	logger.Context("AuthService").Info("User logged in", glow.Int("id", 42))
+
+	var payload map[string]any
+	if err := json.Unmarshal(output.Bytes(), &payload); err != nil {
+		panic(err)
+	}
+	fmt.Println(payload["level"], payload["message"], payload["id"])
+	// Output:
+	// info User logged in 42
+}
+
+func ExampleLogger_With() {
+	logger := glow.New(
+		glow.WithService("api"),
+		glow.WithWriter(os.Stdout),
+		glow.WithTheme(glow.ThemeClassic),
+		glow.WithColor(false),
+	)
+	request := logger.With(glow.String("requestID", "req-1"))
+	request.Info("accepted")
+	// Output:
+	// INFO accepted
+	//   requestID: req-1
 }

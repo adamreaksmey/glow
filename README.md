@@ -2,6 +2,10 @@
 
 Developer-focused structured logging for Go.
 
+[![CI](https://github.com/adamreaksmey/glow/actions/workflows/ci.yml/badge.svg)](https://github.com/adamreaksmey/glow/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/adamreaksmey/glow.svg)](https://pkg.go.dev/github.com/adamreaksmey/glow)
+[![Release](https://img.shields.io/badge/release-v1.0.0-blue.svg)](CHANGELOG.md)
+
 > Beautiful logs by default. Structured logs when you need them.
 
 ```go
@@ -9,7 +13,7 @@ logger := glow.New()
 logger.Info("Server started")
 ```
 
-Glow keeps a small, immutable API for call sites. Handlers own serialization, so switching from development output to JSON never changes how you log.
+Glow keeps a small, immutable API for call sites. Handlers own serialization, so switching from development output to JSON never changes how you log. **v1.0.0** locks the minimal API and behavioral contracts under [semantic versioning](docs/STABILITY.md).
 
 ## Install
 
@@ -17,7 +21,7 @@ Glow keeps a small, immutable API for call sites. Handlers own serialization, so
 go get github.com/adamreaksmey/glow
 ```
 
-Requires Go 1.23 or newer.
+Requires Go 1.23 or newer. After the `v1.0.0` tag is published, pin with `@v1.0.0` or `@v1`.
 
 ## Quick start
 
@@ -45,6 +49,16 @@ func main() {
 
 Typed fields include `String`, `Int`, `Int64`, `Uint64`, `Float64`, `Bool`, `Duration`, `Time`, `Err`, `Sensitive`, `Caller`, `TraceID`, `SpanID`, and `Any`.
 
+## Guides
+
+| Doc | Topic |
+|-----|--------|
+| [Stability](docs/STABILITY.md) | What is guaranteed in v1.x |
+| [Security](docs/SECURITY.md) | Sensitive fields and redaction |
+| [Migration](docs/MIGRATION.md) | Moving from log/slog/zap and interoperability |
+| [Performance](docs/PERFORMANCE.md) | Benchmarks, allocation gates, I/O caveats |
+| [Changelog](CHANGELOG.md) | Release history |
+
 ## Tracing
 
 Attach correlation IDs with `TraceID` / `SpanID`. They inherit through `With`, `Context`, and `Clone` like any other field:
@@ -68,7 +82,7 @@ Call-site fields always override inherited IDs. Prefer `Enrich` when request-sco
 
 ## Safety and diagnostics
 
-- **Sensitive:** `glow.Sensitive("apiKey", secret)` is redacted as `[REDACTED]` by default in development and JSON output. Reveal values only with the conspicuous `WithUnsafeShowSensitive()` option (and `AllowUnsafeSensitiveValues()` on standalone handlers).
+- **Sensitive:** `glow.Sensitive("apiKey", secret)` is redacted as `[REDACTED]` by default in development and JSON output. Reveal values only with the conspicuous `WithUnsafeShowSensitive()` option (and `AllowUnsafeSensitiveValues()` on standalone handlers). See [SECURITY.md](docs/SECURITY.md).
 - **Caller:** pass `glow.Caller()` to capture `file:line`. Use `WithProjectRoot` to trim absolute prefixes.
 - **Errors:** `glow.Err(err)` renders a structured detail (message, reason, unwrap chain). Optional stacks via `WithErrorStacks` when the error exposes `StackTrace() []uintptr`. Register custom renderers with `RegisterErrorRenderer` so third-party packages stay out of core.
 
@@ -164,7 +178,7 @@ slog.SetDefault(slog.New(handler))
 Or adapt an existing logger with `logger.SlogHandler()`. Use `NewHandlerWithSource`
 when you want `source` file/line/function attributes. Compatibility is verified
 with Go's `testing/slogtest` suite (groups, WithAttrs, zero time, empty PC, and
-resolved values).
+resolved values). See [MIGRATION.md](docs/MIGRATION.md) for more.
 
 ## Behavioral contracts
 
@@ -187,9 +201,12 @@ make race
 make vet
 make fmt
 make bench
+make fuzz        # seed corpus
+make fuzz-long   # timed fuzzing
+make check       # fmt + vet + test + race + fuzz seeds
 ```
 
-CI runs format checks, `go vet`, unit tests, and race tests on Go 1.23 and Go 1.25.
+CI runs format checks, `go vet`, unit tests, race tests, benchmark compilation, and fuzz seeds on Go 1.23 and Go 1.25 (Linux), plus compatibility smoke tests on macOS and Windows. See [PERFORMANCE.md](docs/PERFORMANCE.md) for allocation gates and I/O caveats.
 
 ## License
 

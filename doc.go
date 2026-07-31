@@ -139,8 +139,20 @@
 // github.com/adamreaksmey/glow/integrations so Gin, Echo, Fiber, Chi, Cobra,
 // Bubble Tea, and OpenTelemetry never become dependencies of the core module.
 //
+// # Performance
+//
+// Benchmarks cover disabled logs, simple messages, typed fields, contexts,
+// development and JSON output, caller capture, and handler fan-out. Allocation
+// regression gates live alongside those benchmarks. Numbers measured against
+// io.Discard are regression signals only: real writer I/O (files, terminals,
+// network) dominates latency and can prevent strict allocation or timing
+// guarantees. Prefer typed fields over [Any] on hot paths. See
+// docs/PERFORMANCE.md in the repository.
+//
 // # Stability
 //
-// Glow follows semantic versioning. Within a v1 major version, the minimal API
-// above, typed field constructors, and these behavioral contracts are stable.
+// Glow follows semantic versioning. v1.0.0 graduates the minimal API above,
+// typed field constructors, and these behavioral contracts to a stable surface.
+// Breaking changes require a new major version. See docs/STABILITY.md,
+// docs/SECURITY.md, and docs/MIGRATION.md in the repository.
 package glow
