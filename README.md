@@ -80,6 +80,21 @@ defer file.Close()
 logger := glow.New(glow.WithHandler(glow.NewJSONHandler(file)))
 ```
 
+## slog compatibility
+
+Glow implements a complete `log/slog.Handler` so standard-library and third-party
+loggers can use Glow's formatters:
+
+```go
+handler := glow.NewHandler(glow.WithHandler(glow.NewJSONHandler(os.Stdout)))
+slog.SetDefault(slog.New(handler))
+```
+
+Or adapt an existing logger with `logger.SlogHandler()`. Use `NewHandlerWithSource`
+when you want `source` file/line/function attributes. Compatibility is verified
+with Go's `testing/slogtest` suite (groups, WithAttrs, zero time, empty PC, and
+resolved values).
+
 ## Behavioral contracts
 
 These are part of the public API:

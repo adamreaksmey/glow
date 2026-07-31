@@ -3,6 +3,7 @@ package glow_test
 import (
 	"bytes"
 	"fmt"
+	"log/slog"
 	"os"
 
 	"github.com/adamreaksmey/glow"
@@ -70,4 +71,19 @@ func ExampleWithSampling() {
 	logger.Info("always kept when unconfigured")
 	// Output:
 	// INFO always kept when unconfigured
+}
+
+func ExampleNewHandler() {
+	var output bytes.Buffer
+	handler := glow.NewHandler(
+		glow.WithService("api"),
+		glow.WithHandler(glow.NewDevelopmentHandler(&output).
+			SetTheme(glow.ThemeClassic).
+			SetColor(false)),
+	)
+	slog.New(handler).Info("via slog", "role", "admin")
+	fmt.Print(output.String())
+	// Output:
+	// INFO via slog
+	//   role: admin
 }

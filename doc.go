@@ -89,6 +89,15 @@
 // github.com/adamreaksmey/glow/rotate so rotation stays out of the core module
 // path.
 //
+// # slog interoperability
+//
+// [NewHandler] returns a complete [log/slog.Handler] adapter. Records flow
+// through Glow's pipeline so the same development and JSON handlers apply.
+// [Logger.SlogHandler] adapts an existing logger. Use [NewHandlerWithSource]
+// (or [Logger.SlogHandlerWithSource]) to attach slog source attributes when
+// Record.PC is non-zero. Groups become nested maps; typed slog values map to
+// Glow fields without reflection on the native kinds.
+//
 // # Safety and diagnostics
 //
 // [Sensitive] fields are redacted as [RedactedValue] in every built-in handler

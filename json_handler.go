@@ -114,10 +114,14 @@ func encodeEntryJSON(entry Entry, options jsonEncodeOptions) ([]byte, error) {
 }
 
 func writeJSONMetadata(buffer *bytes.Buffer, entry Entry) error {
-	if err := writeJSONKeyedString(buffer, ReservedKeyTimestamp, entry.Time.Format(jsonTimestampLayout), false); err != nil {
-		return err
+	needsComma := false
+	if !entry.Time.IsZero() {
+		if err := writeJSONKeyedString(buffer, ReservedKeyTimestamp, entry.Time.Format(jsonTimestampLayout), false); err != nil {
+			return err
+		}
+		needsComma = true
 	}
-	if err := writeJSONKeyedString(buffer, ReservedKeyLevel, entry.Level.String(), true); err != nil {
+	if err := writeJSONKeyedString(buffer, ReservedKeyLevel, entry.Level.String(), needsComma); err != nil {
 		return err
 	}
 	if err := writeJSONKeyedString(buffer, ReservedKeyService, entry.Service, true); err != nil {
