@@ -79,3 +79,17 @@ func BenchmarkCallerCapture(benchmark *testing.B) {
 		logger.Info("ok", Caller())
 	}
 }
+
+func BenchmarkFanout(benchmark *testing.B) {
+	logger := New(
+		WithLevel(DebugLevel),
+		WithHandler(NewDevelopmentHandler(io.Discard).SetColor(false)),
+		WithHandler(NewJSONHandler(io.Discard)),
+		WithService("api"),
+	)
+	benchmark.ReportAllocs()
+	benchmark.ResetTimer()
+	for index := 0; index < benchmark.N; index++ {
+		logger.Info("hello", Int("id", 42))
+	}
+}

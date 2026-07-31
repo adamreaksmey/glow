@@ -61,6 +61,13 @@ func (handler *JSONHandler) SetErrorStacks(enabled bool) *JSONHandler {
 	return handler
 }
 
+// SetMinLevel sets the minimum severity this handler accepts.
+// Entries below the minimum are skipped by [JSONHandler.Enabled].
+func (handler *JSONHandler) SetMinLevel(level Level) *JSONHandler {
+	handler.minLevel = level
+	return handler
+}
+
 // Enabled reports whether the handler accepts entries at level.
 func (handler *JSONHandler) Enabled(level Level) bool {
 	if handler == nil {

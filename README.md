@@ -51,6 +51,35 @@ Typed fields include `String`, `Int`, `Int64`, `Uint64`, `Float64`, `Bool`, `Dur
 - **Caller:** pass `glow.Caller()` to capture `file:line`. Use `WithProjectRoot` to trim absolute prefixes.
 - **Errors:** `glow.Err(err)` renders a structured detail (message, reason, unwrap chain). Optional stacks via `WithErrorStacks` when the error exposes `StackTrace() []uintptr`. Register custom renderers with `RegisterErrorRenderer` so third-party packages stay out of core.
 
+## Production controls
+
+Pipeline order is always **level → filter → sampling → handlers**.
+
+```go
+logger := glow.New(
+    glow.WithLevel(glow.DebugLevel),
+    glow.WithSampling(glow.DebugLevel, 0.1),
+    glow.WithFilter(func(entry glow.Entry) bool {
+        return entry.Message != "health check passed"
+    }),
+    glow.WithHandler(glow.NewDevelopmentHandler(os.Stdout).SetColor(false)),
+    glow.WithHandler(glow.NewJSONHandler(logFile)),
+)
+```
+
+- **Fan-out:** repeated `WithHandler` (or `glow.Fanout(...)`) delivers each entry to every enabled sink. One sink failure does not stop the others; the logger discards handler errors after fan-out.
+- **Writers:** `glow.MultiWriter(a, b)` duplicates bytes to multiple `io.Writer`s and continues after errors/short writes (unlike `io.MultiWriter`).
+- **Rotating files:** use the optional [`rotate`](rotate/) package so core stays dependency-light. Pass an empty path (or `rotate.WithEnabled(false)`) to turn dump files off without branching logger setup:
+
+```go
+file, err := rotate.Open(os.Getenv("LOG_FILE"), rotate.WithMaxBytes(10<<20), rotate.WithMaxBackups(3))
+if err != nil {
+    return err
+}
+defer file.Close()
+logger := glow.New(glow.WithHandler(glow.NewJSONHandler(file)))
+```
+
 ## Behavioral contracts
 
 These are part of the public API:

@@ -74,6 +74,13 @@ func (handler *DevelopmentHandler) SetShowPID(show bool) *DevelopmentHandler {
 	return handler
 }
 
+// SetMinLevel sets the minimum severity this handler accepts.
+// Entries below the minimum are skipped by [DevelopmentHandler.Enabled].
+func (handler *DevelopmentHandler) SetMinLevel(level Level) *DevelopmentHandler {
+	handler.minLevel = level
+	return handler
+}
+
 // AllowUnsafeSensitiveValues disables redaction for [Sensitive] fields handled
 // by this handler. Intentionally conspicuous; prefer the default redaction.
 func (handler *DevelopmentHandler) AllowUnsafeSensitiveValues() *DevelopmentHandler {

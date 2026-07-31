@@ -26,12 +26,22 @@ type loggerConfig struct {
 }
 
 // FilterFunc decides whether an entry should be emitted.
-// Returning false drops the entry. Filters run after level gating and before
-// sampling. FilterFuncs must be safe for concurrent use.
+// Returning false drops the entry.
+//
+// Pipeline order: level gating → filter → sampling → handlers.
+// Filters run only for enabled levels and before sampling. A filter that
+// returns false skips sampling and handler fan-out entirely.
+//
+// FilterFuncs must be safe for concurrent use and must not mutate entry.Fields.
 type FilterFunc func(entry Entry) bool
 
 // Handler serializes and writes log entries to one or more destinations.
 // Handlers own formatting; themes affect only development handlers.
+//
+// When multiple handlers are registered with [WithHandler], each enabled
+// handler receives every emitted entry. Sink failures are isolated: one
+// handler error does not prevent later handlers from running. The logger
+// discards handler errors after fan-out (best-effort logging).
 type Handler interface {
 	Enabled(level Level) bool
 	Handle(entry Entry) error
@@ -107,8 +117,13 @@ func WithExitFunc(exit func(int)) Option {
 }
 
 // WithHandler appends a Handler to the logger's fan-out list.
+//
 // When at least one handler is configured, the default development writer
-// path is not used unless also registered explicitly.
+// path ([WithWriter]) is not used unless that destination is also registered
+// explicitly as a handler (for example, [NewDevelopmentHandler](os.Stdout)).
+// Later WithHandler calls append; they do not replace earlier handlers.
+//
+// Fan-out isolates sink failures across handlers. See [Handler] and [Fanout].
 func WithHandler(handler Handler) Option {
 	return func(config *loggerConfig) {
 		if handler != nil {
@@ -118,6 +133,7 @@ func WithHandler(handler Handler) Option {
 }
 
 // WithFilter installs a dynamic entry filter. A nil filter clears filtering.
+// See [FilterFunc] for pipeline ordering and concurrency requirements.
 func WithFilter(filter FilterFunc) Option {
 	return func(config *loggerConfig) {
 		config.filter = filter
@@ -125,8 +141,12 @@ func WithFilter(filter FilterFunc) Option {
 }
 
 // WithSampling sets a per-level probabilistic sample rate in the range
-// [0, 1]. A rate of 1.0 keeps every entry; 0.0 drops all entries at that
-// level. Sampling runs after level gating and filtering.
+// [0, 1]. Rates outside that range are clamped. A rate of 1.0 keeps every
+// entry; 0.0 drops all entries at that level. Levels without a configured
+// rate are never sampled (always kept).
+//
+// Sampling runs after level gating and filtering, and is safe for concurrent
+// use. Calling WithSampling repeatedly for the same level keeps the last rate.
 func WithSampling(level Level, rate float64) Option {
 	return func(config *loggerConfig) {
 		if config.samplers == nil {

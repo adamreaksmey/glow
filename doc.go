@@ -72,6 +72,23 @@
 // output; register it with [WithHandler]. Color is enabled automatically for
 // terminals unless [WithColor] or NO_COLOR overrides it.
 //
+// # Production controls
+//
+// Pipeline order for every log call is fixed: level gating → [WithFilter] →
+// [WithSampling] → handler fan-out. Filters must be concurrency-safe and must
+// not mutate entry fields. Sampling is per-level and probabilistic; unconfigured
+// levels are never sampled.
+//
+// Register multiple destinations with repeated [WithHandler] calls (or wrap
+// them with [Fanout]). Sink failures are isolated across handlers; the logger
+// discards handler errors after fan-out so a broken destination cannot interrupt
+// callers. [MultiWriter] mirrors that isolation for raw [io.Writer] sinks and
+// continues after short writes or errors (unlike [io.MultiWriter]).
+//
+// Size-based rotating files live in the optional subpackage
+// github.com/adamreaksmey/glow/rotate so rotation stays out of the core module
+// path.
+//
 // # Safety and diagnostics
 //
 // [Sensitive] fields are redacted as [RedactedValue] in every built-in handler

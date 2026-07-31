@@ -1,6 +1,8 @@
 package glow_test
 
 import (
+	"bytes"
+	"fmt"
 	"os"
 
 	"github.com/adamreaksmey/glow"
@@ -24,6 +26,24 @@ func Example() {
 	//   role: admin
 }
 
+func ExampleFanout() {
+	var development bytes.Buffer
+	var jsonOut bytes.Buffer
+
+	logger := glow.New(
+		glow.WithService("api"),
+		glow.WithHandler(glow.NewDevelopmentHandler(&development).
+			SetTheme(glow.ThemeClassic).
+			SetColor(false)),
+		glow.WithHandler(glow.NewJSONHandler(&jsonOut)),
+	)
+	logger.Info("dual sink")
+
+	fmt.Print(development.String())
+	// Output:
+	// INFO dual sink
+}
+
 func ExampleSensitive() {
 	logger := glow.New(
 		glow.WithService("api"),
@@ -35,4 +55,19 @@ func ExampleSensitive() {
 	// Output:
 	// INFO API request
 	//   apiKey: [REDACTED]
+}
+
+func ExampleWithSampling() {
+	logger := glow.New(
+		glow.WithLevel(glow.DebugLevel),
+		glow.WithSampling(glow.DebugLevel, 0),
+		glow.WithWriter(os.Stdout),
+		glow.WithTheme(glow.ThemeClassic),
+		glow.WithColor(false),
+		glow.WithService("api"),
+	)
+	logger.Debug("sampled out")
+	logger.Info("always kept when unconfigured")
+	// Output:
+	// INFO always kept when unconfigured
 }

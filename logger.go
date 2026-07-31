@@ -125,6 +125,12 @@ func (logger *Logger) clone() *Logger {
 }
 
 // log runs the core pipeline: level gate → entry build → filter → sample → write.
+//
+// Ordering is fixed and documented: disabled levels never reach the filter;
+// filters that return false skip sampling and handlers; sampling that drops an
+// entry never reaches handlers. Filters must be safe for concurrent use and
+// must not mutate the entry's Fields slice.
+//
 // Derived loggers share the write mutex so concurrent callers stay serialized
 // at the handler/writer boundary without mutating logger state.
 func (logger *Logger) log(level Level, msg string, fields []Field) {
@@ -163,15 +169,13 @@ func (logger *Logger) dispatch(entry Entry) {
 	defer logger.mu.Unlock()
 
 	if len(logger.config.handlers) == 0 {
+		// Best-effort: writer errors are discarded so logging never fails the caller.
 		_ = writeDevelopmentTo(logger.config, entry)
 		return
 	}
-	for _, handler := range logger.config.handlers {
-		if handler == nil || !handler.Enabled(entry.Level) {
-			continue
-		}
-		_ = handler.Handle(entry)
-	}
+	// Fan-out isolates sink failures; the logger still discards the aggregate
+	// error so a broken destination cannot interrupt application flow.
+	_ = dispatchHandlers(logger.config.handlers, entry)
 }
 
 func (logger *Logger) sampleAllows(level Level) bool {
