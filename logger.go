@@ -24,6 +24,9 @@ type Logger struct {
 // New constructs a Logger with optional configuration.
 // With no options, the logger writes at [InfoLevel] to os.Stdout using the
 // executable base name as the service name.
+//
+// Options are applied in order; later options override earlier ones for the
+// same setting. [WithHandler] appends; it does not replace prior handlers.
 func New(options ...Option) *Logger {
 	config := defaultConfig()
 	for _, option := range options {
@@ -34,6 +37,8 @@ func New(options ...Option) *Logger {
 	if config.service == "" {
 		config.service = defaultServiceName()
 	}
+	config.handlers = copyHandlers(config.handlers)
+	config.samplers = copySamplers(config.samplers)
 	return &Logger{
 		config: config,
 		mu:     &sync.Mutex{},
@@ -120,6 +125,9 @@ func (logger *Logger) clone() *Logger {
 	return &cloned
 }
 
+// log runs the core pipeline: level gate → entry build → filter → sample → write.
+// Derived loggers share the write mutex so concurrent callers stay serialized
+// at the handler/writer boundary without mutating logger state.
 func (logger *Logger) log(level Level, msg string, fields []Field) {
 	if logger == nil || !logger.Enabled(level) {
 		return
@@ -202,6 +210,26 @@ func defaultServiceName() string {
 		return "glow"
 	}
 	return filepath.Base(executable)
+}
+
+func copyHandlers(handlers []Handler) []Handler {
+	if len(handlers) == 0 {
+		return nil
+	}
+	copied := make([]Handler, len(handlers))
+	copy(copied, handlers)
+	return copied
+}
+
+func copySamplers(samplers map[Level]float64) map[Level]float64 {
+	if len(samplers) == 0 {
+		return nil
+	}
+	copied := make(map[Level]float64, len(samplers))
+	for level, rate := range samplers {
+		copied[level] = rate
+	}
+	return copied
 }
 
 // writeFoundationLine is a temporary plaintext sink used until development
