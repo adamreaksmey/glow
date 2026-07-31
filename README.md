@@ -43,7 +43,28 @@ func main() {
 | `With(fields...)` | Inherit structured fields |
 | `Clone()` | Copy without sharing field storage |
 
-Typed fields include `String`, `Int`, `Int64`, `Uint64`, `Float64`, `Bool`, `Duration`, `Time`, `Err`, `Sensitive`, `Caller`, and `Any`.
+Typed fields include `String`, `Int`, `Int64`, `Uint64`, `Float64`, `Bool`, `Duration`, `Time`, `Err`, `Sensitive`, `Caller`, `TraceID`, `SpanID`, and `Any`.
+
+## Tracing
+
+Attach correlation IDs with `TraceID` / `SpanID`. They inherit through `With`, `Context`, and `Clone` like any other field:
+
+```go
+logger = logger.With(glow.TraceID("abc-123-def"), glow.SpanID("xyz-789"))
+auth := logger.Context("AuthService")
+auth.Info("Processing request") // includes traceID and spanID
+```
+
+Optional OpenTelemetry extraction lives in [`integrations/otel`](integrations/otel/) so the core module stays dependency-light:
+
+```go
+import glowotel "github.com/adamreaksmey/glow/integrations/otel"
+
+logger = glowotel.Enrich(logger, request.Context()) // explicit IDs already on logger win
+// or: logger = glowotel.With(logger, ctx)          // extracted IDs override matching keys
+```
+
+Call-site fields always override inherited IDs. Prefer `Enrich` when request-scoped explicit IDs should beat span extraction.
 
 ## Safety and diagnostics
 
@@ -122,6 +143,7 @@ Isolated adapters keep framework dependencies out of the core module:
 | `github.com/adamreaksmey/glow/integrations/fiber` | Fiber |
 | `github.com/adamreaksmey/glow/integrations/cobra` | Cobra |
 | `github.com/adamreaksmey/glow/integrations/bubbletea` | Bubble Tea |
+| `github.com/adamreaksmey/glow/integrations/otel` | OpenTelemetry span → `traceID`/`spanID` |
 
 ```go
 import glowgin "github.com/adamreaksmey/glow/integrations/gin"

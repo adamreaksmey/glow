@@ -254,6 +254,19 @@ func TestMiddlewareCapturesResponseBody(t *testing.T) {
 	logs.AssertFieldEquals(t, glowhttp.FieldResponseBody, `{"ok":true}`)
 }
 
+func TestMiddlewarePreservesInheritedTraceFields(t *testing.T) {
+	t.Parallel()
+	logger, logs := glowtest.NewLogger()
+	logger = logger.With(glow.TraceID("http-trace"), glow.SpanID("http-span"))
+	handler := glowhttp.Middleware(logger)(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		writer.WriteHeader(http.StatusNoContent)
+	}))
+
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/users", nil))
+	logs.AssertFieldEquals(t, glow.FieldTraceID, "http-trace")
+	logs.AssertFieldEquals(t, glow.FieldSpanID, "http-span")
+}
+
 func TestLevelForStatus(t *testing.T) {
 	t.Parallel()
 	cases := []struct {

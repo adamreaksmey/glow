@@ -10,7 +10,8 @@ MODULES := . \
 	./integrations/fiber \
 	./integrations/chi \
 	./integrations/cobra \
-	./integrations/bubbletea
+	./integrations/bubbletea \
+	./integrations/otel
 
 test:
 	@for mod in $(MODULES); do \

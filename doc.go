@@ -120,6 +120,16 @@
 // levels, and contexts. Keep it out of production code paths; wire it with
 // [WithHandler] (or glowtest.NewLogger) only in tests.
 //
+// # Tracing
+//
+// [TraceID] and [SpanID] attach correlation fields that inherit through
+// [Logger.With], [Logger.Context], and [Logger.Clone]. Empty IDs are omitted.
+// Optional OpenTelemetry extraction lives in
+// github.com/adamreaksmey/glow/integrations/otel: Enrich fills missing IDs from
+// the active span without overriding explicit values; With applies extraction
+// with normal last-write-wins merge semantics. Call-site fields always override
+// inherited IDs.
+//
 // # HTTP middleware and integrations
 //
 // Package github.com/adamreaksmey/glow/middleware/http provides framework-neutral
@@ -127,7 +137,7 @@
 // status capture, optional body limits/content-type filters, and sensitive
 // header/body redaction. Framework adapters live in separate modules under
 // github.com/adamreaksmey/glow/integrations so Gin, Echo, Fiber, Chi, Cobra,
-// and Bubble Tea never become dependencies of the core module.
+// Bubble Tea, and OpenTelemetry never become dependencies of the core module.
 //
 // # Stability
 //

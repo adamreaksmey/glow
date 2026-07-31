@@ -87,3 +87,18 @@ func ExampleNewHandler() {
 	// INFO via slog
 	//   role: admin
 }
+
+func ExampleTraceID() {
+	logger := glow.New(
+		glow.WithService("api"),
+		glow.WithWriter(os.Stdout),
+		glow.WithTheme(glow.ThemeClassic),
+		glow.WithColor(false),
+	)
+	logger = logger.With(glow.TraceID("abc-123-def"), glow.SpanID("xyz-789"))
+	logger.Context("AuthService").Info("Processing request")
+	// Output:
+	// INFO [AuthService] Processing request
+	//   traceID: abc-123-def
+	//   spanID:  xyz-789
+}
